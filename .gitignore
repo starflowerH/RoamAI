@@ -10,3 +10,8 @@ target/
 .classpath
 .DS_Store
 node_modules/
+.codebuddy/
+*.backup
+.env
+.env.*
+!.env.example

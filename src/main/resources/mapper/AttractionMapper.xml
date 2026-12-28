@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.starflowerh.roamai.mapper.AttractionMapper">
+
+    <resultMap id="AttractionResultMap" type="com.starflowerh.roamai.pojo.Attraction">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="role" property="role"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="findById" resultMap="AttractionResultMap">
+        SELECT id, name, gender, `role`, create_time
+        FROM attraction
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="countByIds" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM attraction
+        WHERE id IN
+        <foreach collection="attractionIds" item="attractionId" open="(" separator="," close=")">
+            #{attractionId}
+        </foreach>
+    </select>
+
+    <select id="listAttractions" resultType="com.starflowerh.roamai.dto.AttractionVO">
+        SELECT id,
+               name,
+               gender,
+               `role` AS role
+        FROM attraction
+        WHERE 1 = 1
+        <if test="keyword != null and keyword != ''">
+            AND (
+                name LIKE CONCAT('%', #{keyword}, '%')
+                OR `role` LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="gender != null">
+            AND gender = #{gender}
+        </if>
+        <if test="role != null and role != ''">
+            AND `role` = #{role}
+        </if>
+        ORDER BY id ASC
+    </select>
+
+</mapper>

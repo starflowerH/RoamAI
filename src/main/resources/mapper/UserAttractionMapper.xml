@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.starflowerh.roamai.mapper.UserAttractionMapper">
+
+    <select id="listByUserId" resultType="com.starflowerh.roamai.dto.UserAttractionVO">
+        SELECT h.id            AS attractionId,
+               h.name          AS name,
+               h.gender        AS gender,
+               h.`role`        AS role,
+               uh.create_time  AS selectedTime
+        FROM user_attraction uh
+        INNER JOIN attraction h ON h.id = uh.attraction_id
+        WHERE uh.user_id = #{userId}
+        ORDER BY uh.create_time ASC, uh.id ASC
+    </select>
+
+    <select id="countByUserId" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM user_attraction
+        WHERE user_id = #{userId}
+    </select>
+
+    <select id="countByUserIdAndAttractionId" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM user_attraction
+        WHERE user_id = #{userId}
+          AND attraction_id = #{attractionId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO user_attraction (user_id, attraction_id)
+        VALUES (#{userId}, #{attractionId})
+    </insert>
+
+    <delete id="deleteByUserId">
+        DELETE FROM user_attraction
+        WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteByUserIdAndAttractionId">
+        DELETE FROM user_attraction
+        WHERE user_id = #{userId}
+          AND attraction_id = #{attractionId}
+    </delete>
+
+</mapper>
+

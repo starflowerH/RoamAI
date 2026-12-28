@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.example.demo.mapper.LoginMapper">
+<mapper namespace="com.starflowerh.roamai.mapper.LoginMapper">
 
-    <resultMap id="LoginResultMap" type="com.example.demo.pojo.Login">
+    <resultMap id="LoginResultMap" type="com.starflowerh.roamai.pojo.Login">
         <id     column="user_id"   property="userId"/>
 
         <result column="phone"    property="phone"/>
@@ -50,7 +50,7 @@
         UPDATE login SET email = #{email} WHERE user_id = #{userId}
     </update>
 
-    <select id="listAllUsers" resultType="com.example.demo.dto.UserManageVO">
+    <select id="listAllUsers" resultType="com.starflowerh.roamai.dto.UserManageVO">
         SELECT l.user_id   AS userId,
                u.name      AS name,
                u.avatar    AS avatar,

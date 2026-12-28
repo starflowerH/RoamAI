@@ -38,14 +38,14 @@ RoamAI/
 ├── pom.xml                                  # Maven 依赖与构建配置（Spring Boot 3.2.4 + Java 17）
 ├── mvnw / mvnw.cmd                          # Maven Wrapper（无需全局安装 Maven）
 └── src/main/
-    ├── java/com/example/demo/
-    │   ├── DemoApplication.java             # Spring Boot 启动类
+    ├── java/com/starflowerh/roamai/
+    │   ├── RoamAiApplication.java             # Spring Boot 启动类
     │   ├── controller/
     │   │   ├── LoginController.java         # /auth 认证与验证码接口
     │   │   ├── UserController.java          # /user 资料、状态管理与注销接口
-    │   │   ├── HeroController.java          # /hero 景点检索与个人收藏接口
+    │   │   ├── AttractionController.java          # /attraction 景点检索与个人收藏接口
     │   │   └── AgentController.java         # /agent 智能体调用与配置管理接口
-    │   ├── service/                         # 业务接口与实现（Agent / Email / Hero / Login / User）
+    │   ├── service/                         # 业务接口与实现（Agent / Email / Attraction / Login / User）
     │   ├── mapper/                          # MyBatis Mapper 接口
     │   ├── pojo/                            # 数据实体类
     │   ├── dto/                             # 请求 DTO 与响应 VO
@@ -70,17 +70,19 @@ RoamAI/
 ### 1. 创建数据库并配置连接
 
 ```sql
-CREATE DATABASE dormitory_autonomy_db CHARACTER SET utf8mb4;
+CREATE DATABASE roam_ai_db CHARACTER SET utf8mb4;
 ```
 
-按实际环境配置 `src/main/resources/application.yml` 中的数据源、Redis 与 SMTP 邮件参数：
+数据源、Redis 与 SMTP 邮件凭据均通过环境变量注入（见 `src/main/resources/application.yml` 中的占位符），不要把真实密码写回配置文件：
 
-```yaml
-spring:
-  datasource:
-    url: jdbc:mariadb://localhost:3306/dormitory_autonomy_db
-    username: <YOUR_DB_USER>
-    password: <YOUR_DB_PASSWORD>
+```bash
+export DB_URL='jdbc:mariadb://localhost:3306/roam_ai_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai'
+export DB_USERNAME=<YOUR_DB_USER>
+export DB_PASSWORD=<YOUR_DB_PASSWORD>
+export REDIS_HOST=localhost
+export REDIS_PASSWORD=<YOUR_REDIS_PASSWORD>
+export MAIL_USERNAME=<YOUR_MAIL_USERNAME>
+export MAIL_PASSWORD=<YOUR_MAIL_PASSWORD>
 ```
 
 ### 2. 构建与运行
@@ -90,18 +92,18 @@ spring:
 ```bash
 # Linux / macOS
 ./mvnw clean package -DskipTests
-java -jar target/springboot-demo-0.0.1-SNAPSHOT.jar --server.port=8088
+java -jar target/roamai-0.0.1-SNAPSHOT.jar --server.port=8088
 
 # Windows PowerShell
 .\mvnw.cmd clean package -DskipTests
-java -jar target/springboot-demo-0.0.1-SNAPSHOT.jar --server.port=8088
+java -jar target/roamai-0.0.1-SNAPSHOT.jar --server.port=8088
 ```
 
 ### 3. 接口快速验证
 
 ```bash
 # 查询景点列表
-curl http://localhost:8088/hero/list
+curl http://localhost:8088/attraction/list
 
 # 调用 AI 导览对话
 curl -X POST http://localhost:8088/agent/use \
@@ -117,9 +119,17 @@ curl -X POST http://localhost:8088/agent/use \
 |------|------|
 | `login` | 登录账号（手机号 / 邮箱 / 加密密码） |
 | `user` | 用户资料（昵称 / 头像 / 签名 / 状态） |
-| `hero` | 景点信息（名称 / 类别等） |
-| `user_hero` | 用户与收藏景点的关联记录 |
+| `attraction` | 景点信息（名称 / 类别等） |
+| `user_attraction` | 用户与收藏景点的关联记录 |
 | `t_agent_config` | AI Agent 配置（provider / apiKey / baseUrl / 启停状态） |
+
+> 旧库迁移（表名改为 `attraction` / `user_attraction`，列名 `hero_id` 改为 `attraction_id`）：
+>
+> ```sql
+> RENAME TABLE hero TO attraction;
+> RENAME TABLE user_signature_hero TO user_attraction;
+> ALTER TABLE user_attraction RENAME COLUMN hero_id TO attraction_id;
+> ```
 
 ---
 
@@ -129,8 +139,8 @@ curl -X POST http://localhost:8088/agent/use \
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| `GET` | `/auth/code` | 获取短信验证码 |
-| `GET` | `/auth/email-code?email=` | 发送邮箱验证码 |
+| `POST` | `/auth/code?phone=` | 获取短信验证码（60 秒冷却，单号每小时上限 5 次） |
+| `POST` | `/auth/email-code?email=` | 发送邮箱验证码（60 秒冷却，单邮箱每小时上限 5 次） |
 | `POST` | `/auth/register` | 账号注册 |
 | `POST` | `/auth/login/password` | 密码登录 |
 | `POST` | `/auth/login/code` | 短信验证码登录 |
@@ -147,16 +157,18 @@ curl -X POST http://localhost:8088/agent/use \
 | `GET` | `/user/manage/list` | 管理员：用户列表 |
 | `PUT` | `/user/manage/status` | 管理员：更新用户状态 |
 
-### 景点与收藏 `/hero`
+### 景点与收藏 `/attraction`
+
+> 旧路径 `/hero/**` 保留为兼容别名，与 `/attraction/**` 等价。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| `GET` | `/hero/list` | 景点列表（支持关键词与属性筛选） |
-| `GET` | `/hero/my/list?userId=` | 我的收藏列表 |
-| `POST` | `/hero/my/save` | 批量保存收藏 |
-| `POST` | `/hero/my/add` | 新增收藏 |
-| `PUT` | `/hero/my/update` | 更新收藏信息 |
-| `POST` | `/hero/my/remove` | 取消收藏 |
+| `GET` | `/attraction/list` | 景点列表（支持关键词与属性筛选） |
+| `GET` | `/attraction/my/list?userId=` | 我的收藏列表 |
+| `POST` | `/attraction/my/save` | 批量保存收藏 |
+| `POST` | `/attraction/my/add` | 新增收藏 |
+| `PUT` | `/attraction/my/update` | 更新收藏信息 |
+| `POST` | `/attraction/my/remove` | 取消收藏 |
 
 ### AI 导览 `/agent`
 

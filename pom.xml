@@ -12,11 +12,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.example</groupId>
-    <artifactId>springboot-demo</artifactId>
+    <groupId>com.starflowerh</groupId>
+    <artifactId>roamai</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>springboot-demo</name>
-    <description>Spring Boot Demo with Lombok, Spring Web, MyBatis, MariaDB</description>
+    <name>roamai</name>
+    <description>RoamAI - LLM-powered cultural tourism guide backend (Spring Boot, MyBatis, MariaDB)</description>
     <packaging>jar</packaging>
 
     <properties>

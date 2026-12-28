@@ -667,7 +667,7 @@
     if (!phone) { alert('请先输入手机号'); return; }
     const btn = document.getElementById(btnId);
     btn.disabled = true;
-    await request('/auth/code?phone=' + encodeURIComponent(phone), 'GET', null, tipId);
+    await request('/auth/code?phone=' + encodeURIComponent(phone), 'POST', null, tipId);
     startCooldown(btn);
   }
 
@@ -677,7 +677,7 @@
     if (!email) { alert('请先输入邮箱地址'); return; }
     const btn = document.getElementById(btnId);
     btn.disabled = true;
-    await request('/auth/email-code?email=' + encodeURIComponent(email), 'GET', null, tipId);
+    await request('/auth/email-code?email=' + encodeURIComponent(email), 'POST', null, tipId);
     startCooldown(btn);
   }
 
